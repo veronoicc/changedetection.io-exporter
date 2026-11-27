@@ -11,6 +11,8 @@ import (
 var (
 	namespace = "changedetectionio"
 	labels    = []string{"uuid", "title", "source"}
+	// priceLabels is labels plus currency, kept as a literal to avoid append aliasing.
+	priceLabels = []string{"uuid", "title", "source", "currency"}
 )
 
 type baseCollector struct {

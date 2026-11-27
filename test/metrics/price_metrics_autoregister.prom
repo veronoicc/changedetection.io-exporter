@@ -1,5 +1,5 @@
 # HELP changedetectionio_watch_price Current price of an offer type watch
 # TYPE changedetectionio_watch_price gauge
-changedetectionio_watch_price{source="www.item-1.org", title="Item 1", uuid="8df67c7f-824d-5f6b-a1bc-2af92f4886ab"} 100
-changedetectionio_watch_price{source="www.item-2.org", title="Item 2", uuid="6d5c17f9-5797-5836-b164-de8b7ce0ccda"} 200
-changedetectionio_watch_price{source="www.item-3.org", title="Item 3", uuid="8e86963b-a494-5ee0-a740-f8dd056acd99"} 300
+changedetectionio_watch_price{currency="USD", source="www.item-1.org", title="Item 1", uuid="8df67c7f-824d-5f6b-a1bc-2af92f4886ab"} 100
+changedetectionio_watch_price{currency="USD", source="www.item-2.org", title="Item 2", uuid="6d5c17f9-5797-5836-b164-de8b7ce0ccda"} 200
+changedetectionio_watch_price{currency="USD", source="www.item-3.org", title="Item 3", uuid="8e86963b-a494-5ee0-a740-f8dd056acd99"} 300

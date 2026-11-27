@@ -20,7 +20,7 @@ func NewPriceCollector(client *cdio.ApiClient) *priceCollector {
 		price: prometheus.NewDesc(
 			prometheus.BuildFQName(namespace, "watch", "price"),
 			"Current price of an offer type watch",
-			labels, nil,
+			priceLabels, nil,
 		),
 	}
 }
@@ -46,7 +46,7 @@ func (c *priceCollector) Collect(ch chan<- prometheus.Metric) {
 				slog.Error("skipping watch", "uuid", uuid, "err", err)
 				continue
 			} else {
-				ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, *pData.Price, metricLabels...)
+				ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, *pData.Price, append(metricLabels, pData.Currency)...)
 			}
 		} else {
 			slog.Debug("skipping watch without price snapshot", "uuid", uuid, "err", err)
