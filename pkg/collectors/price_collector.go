@@ -65,10 +65,10 @@ func (c *priceCollector) Collect(ch chan<- prometheus.Metric) {
 
 		if rs := watch.RestockState; rs != nil {
 			if rs.Price != nil {
-				ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, *rs.Price, metricLabels[0], metricLabels[1], metricLabels[2], rs.Currency)
+				ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, *rs.Price, append(metricLabels, rs.Currency)...)
 			}
 			if rs.LastPrice != nil {
-				ch <- prometheus.MustNewConstMetric(c.lastPrice, prometheus.GaugeValue, *rs.LastPrice, metricLabels[0], metricLabels[1], metricLabels[2], rs.Currency)
+				ch <- prometheus.MustNewConstMetric(c.lastPrice, prometheus.GaugeValue, *rs.LastPrice, append(metricLabels, rs.Currency)...)
 			}
 			if rs.InStock != nil {
 				ch <- prometheus.MustNewConstMetric(c.inStock, prometheus.GaugeValue, boolToFloat(*rs.InStock), metricLabels...)
@@ -86,6 +86,6 @@ func (c *priceCollector) Collect(ch chan<- prometheus.Metric) {
 			slog.Debug("skipping watch without price snapshot", "uuid", uuid, "err", err)
 			return
 		}
-		ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, *pData.Price, metricLabels[0], metricLabels[1], metricLabels[2], pData.Currency)
+		ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, *pData.Price, append(metricLabels, pData.Currency)...)
 	})
 }
