@@ -4,6 +4,7 @@ package cdio
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,6 +12,8 @@ import (
 	"github.com/schaermu/changedetection.io-exporter/pkg/data"
 	"log/slog"
 )
+
+var ErrNotFound = errors.New("not found")
 
 type ApiClient struct {
 	Client  *http.Client
@@ -46,8 +49,8 @@ func (client *ApiClient) getRequest(method string, url string, body io.Reader) (
 	return req, nil
 }
 
-func (client *ApiClient) GetWatches() (map[string]*data.WatchItem, error) {
-	req, err := client.getRequest("GET", "watch", nil)
+func (client *ApiClient) get(path string) ([]byte, error) {
+	req, err := client.getRequest("GET", path, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -56,61 +59,45 @@ func (client *ApiClient) GetWatches() (map[string]*data.WatchItem, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer res.Body.Close()
+	defer func() { _ = res.Body.Close() }()
+
+	if res.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("GET %s: %w", path, ErrNotFound)
+	}
+	if res.StatusCode < 200 || res.StatusCode > 299 {
+		return nil, fmt.Errorf("GET %s: unexpected status %s", path, res.Status)
+	}
+	return io.ReadAll(res.Body)
+}
+
+func (client *ApiClient) GetWatches() (map[string]*data.WatchItem, error) {
+	body, err := client.get("watch")
+	if err != nil {
+		return nil, err
+	}
 
 	watches := make(map[string]*data.WatchItem)
-	err = json.NewDecoder(res.Body).Decode(&watches)
-	if err != nil {
+	if err = json.Unmarshal(body, &watches); err != nil {
 		return nil, err
 	}
 	return watches, nil
 }
 
 func (client *ApiClient) GetWatchData(id string) (*data.WatchItem, error) {
-	req, err := client.getRequest("GET", fmt.Sprintf("watch/%s", id), nil)
+	body, err := client.get(fmt.Sprintf("watch/%s", id))
 	if err != nil {
 		return nil, err
 	}
-
-	res, err := client.Client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	switch res.StatusCode {
-	case 404:
-		// watch not found, was probably removed
-		return nil, fmt.Errorf("watch %s not found", id)
-	}
-	defer res.Body.Close()
 
 	var watchItem = data.WatchItem{}
-	err = json.NewDecoder(res.Body).Decode(&watchItem)
-	if err != nil {
+	if err = json.Unmarshal(body, &watchItem); err != nil {
 		return nil, err
 	}
 	return &watchItem, nil
 }
 
 func (client *ApiClient) GetLatestPriceSnapshot(id string) (*data.PriceData, error) {
-	req, err := client.getRequest("GET", fmt.Sprintf("watch/%s/history/latest", id), nil)
-	if err != nil {
-		return nil, err
-	}
-
-	res, err := client.Client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	if res.StatusCode == 404 {
-		// watch not found, was probably removed
-		return nil, fmt.Errorf("watch %s not found", id)
-	}
-
-	defer res.Body.Close()
-
-	bodyText, err := io.ReadAll(res.Body)
+	bodyText, err := client.get(fmt.Sprintf("watch/%s/history/latest", id))
 	if err != nil {
 		return nil, err
 	}
@@ -135,20 +122,13 @@ func (client *ApiClient) GetLatestPriceSnapshot(id string) (*data.PriceData, err
 }
 
 func (client *ApiClient) GetSystemInfo() (*data.SystemInfo, error) {
-	req, err := client.getRequest("GET", "systeminfo", nil)
+	body, err := client.get("systeminfo")
 	if err != nil {
 		return nil, err
 	}
-
-	res, err := client.Client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer res.Body.Close()
 
 	var systemInfo = data.SystemInfo{}
-	err = json.NewDecoder(res.Body).Decode(&systemInfo)
-	if err != nil {
+	if err = json.Unmarshal(body, &systemInfo); err != nil {
 		return nil, err
 	}
 	return &systemInfo, nil

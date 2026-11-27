@@ -19,6 +19,7 @@ type ApiTestServerOptions struct {
 	fmt.Stringer
 	PricesAsArray bool
 	SystemInfo    *data.SystemInfo
+	ForcedStatus  int
 }
 type ApiTestServerOption func(*ApiTestServerOptions)
 
@@ -29,6 +30,13 @@ func (o ApiTestServerOptions) String() string {
 func WithPricesAsArray() ApiTestServerOption {
 	return func(o *ApiTestServerOptions) {
 		o.PricesAsArray = true
+	}
+}
+
+// WithForcedStatus makes every request fail with the given status, like a wrong API key does.
+func WithForcedStatus(status int) ApiTestServerOption {
+	return func(o *ApiTestServerOptions) {
+		o.ForcedStatus = status
 	}
 }
 
@@ -104,6 +112,12 @@ func CreateTestApiServer(t *testing.T, watches map[string]*data.WatchItem, optio
 	return &ApiTestServer{
 		watches: watches,
 		Server: httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
+			if opts.ForcedStatus != 0 {
+				rw.Header().Set("Content-Type", "application/json")
+				rw.WriteHeader(opts.ForcedStatus)
+				_, _ = rw.Write([]byte(`"Invalid access - API key invalid."`))
+				return
+			}
 			if req.URL.Path == "/api/v1/watch" {
 				writeJson(rw, watches)
 			} else if req.URL.Path == "/api/v1/systeminfo" {

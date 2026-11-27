@@ -3,7 +3,8 @@
 package cdio
 
 import (
-	"fmt"
+	"errors"
+	"strings"
 	"testing"
 
 	"github.com/schaermu/changedetection.io-exporter/internal/testutil"
@@ -63,7 +64,7 @@ func TestGetWatchData_NotFound(t *testing.T) {
 	api := NewTestApiClient(server.URL())
 	watchItem, err := api.GetWatchData(nonExistingId)
 
-	testutil.Equals(t, fmt.Errorf("watch %s not found", nonExistingId), err)
+	testutil.Assert(t, errors.Is(err, ErrNotFound), "expected ErrNotFound, got %v", err)
 	testutil.Equals(t, (*data.WatchItem)(nil), watchItem)
 }
 
@@ -97,7 +98,7 @@ func TestGetLastestPriceSnapshot_NotFound(t *testing.T) {
 
 	api := NewTestApiClient(server.URL())
 	priceData, err := api.GetLatestPriceSnapshot(nonExistingId)
-	testutil.Equals(t, fmt.Errorf("watch %s not found", nonExistingId), err)
+	testutil.Assert(t, errors.Is(err, ErrNotFound), "expected ErrNotFound, got %v", err)
 	testutil.Equals(t, (*data.PriceData)(nil), priceData)
 }
 
@@ -114,6 +115,24 @@ func TestGetLatestPriceSnapshot_ArrayPriceData(t *testing.T) {
 	testutil.Ok(t, err)
 	testutil.Equals(t, float64(100), priceData.Price)
 	testutil.Equals(t, "USD", priceData.Currency)
+}
+
+func TestGetWatches_Forbidden(t *testing.T) {
+	server := testutil.CreateTestApiServer(t, testutil.NewWatchDb(1), testutil.WithForcedStatus(403))
+	defer server.Close()
+
+	watches, err := NewTestApiClient(server.URL()).GetWatches()
+	testutil.Assert(t, err != nil && strings.Contains(err.Error(), "403"), "expected 403 error, got %v", err)
+	testutil.Equals(t, 0, len(watches))
+}
+
+func TestGetSystemInfo_Forbidden(t *testing.T) {
+	server := testutil.CreateTestApiServer(t, testutil.NewWatchDb(1), testutil.WithForcedStatus(403))
+	defer server.Close()
+
+	info, err := NewTestApiClient(server.URL()).GetSystemInfo()
+	testutil.Assert(t, err != nil && strings.Contains(err.Error(), "403"), "expected 403 error, got %v", err)
+	testutil.Equals(t, (*data.SystemInfo)(nil), info)
 }
 
 func TestGetSystemInfo(t *testing.T) {
