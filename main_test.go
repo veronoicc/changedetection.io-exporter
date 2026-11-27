@@ -2,6 +2,9 @@ package main
 
 import (
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -33,5 +36,22 @@ func TestParseTimeout(t *testing.T) {
 		if (err != nil) != tc.wantErr || got != tc.want {
 			t.Errorf("parseTimeout(%q) = %v, %v; want %v, err=%v", tc.in, got, err, tc.want, tc.wantErr)
 		}
+	}
+}
+
+func TestLandingPage(t *testing.T) {
+	rec := httptest.NewRecorder()
+	landingPage(rec, httptest.NewRequest("GET", "/", nil))
+	if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") ||
+		!strings.Contains(rec.Body.String(), `<a href="/metrics">`) {
+		t.Errorf("unexpected landing page: %d %v %q", rec.Code, rec.Header(), rec.Body.String())
+	}
+}
+
+func TestHealthz(t *testing.T) {
+	rec := httptest.NewRecorder()
+	healthz(rec, httptest.NewRequest("GET", "/healthz", nil))
+	if rec.Code != http.StatusOK || rec.Body.String() != "ok" {
+		t.Errorf("unexpected healthz: %d %q", rec.Code, rec.Body.String())
 	}
 }

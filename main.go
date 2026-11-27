@@ -59,6 +59,16 @@ func parseTimeout(s string) (time.Duration, error) {
 	return d, nil
 }
 
+func landingPage(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write([]byte(`<html><head><title>changedetection.io exporter</title></head><body><h1>changedetection.io exporter</h1><p><a href="/metrics">Metrics</a></p></body></html>`))
+}
+
+// healthz reports exporter liveness only; it does not call changedetection.io.
+func healthz(w http.ResponseWriter, _ *http.Request) {
+	_, _ = w.Write([]byte("ok"))
+}
+
 func main() {
 	if port == "" {
 		port = "9123"
@@ -94,9 +104,11 @@ func main() {
 	)
 
 	// register prometheus handler
-	http.Handle("/metrics", promhttp.HandlerFor(registry, promhttp.HandlerOpts{
+	http.Handle("GET /metrics", promhttp.HandlerFor(registry, promhttp.HandlerOpts{
 		ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelError),
 	}))
+	http.HandleFunc("GET /{$}", landingPage)
+	http.HandleFunc("GET /healthz", healthz)
 	slog.Info("Beginning to serve", "port", port)
 	if err := http.ListenAndServe(fmt.Sprintf(":%s", port), nil); err != nil {
 		slog.Error("http server stopped", "err", err)
