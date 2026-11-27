@@ -18,6 +18,10 @@ type watchCollector struct {
 	lastChanged            *prometheus.Desc
 	lastChecked            *prometheus.Desc
 	historySnapshotCount   *prometheus.Desc
+	paused                 *prometheus.Desc
+	notificationMuted      *prometheus.Desc
+	lastError              *prometheus.Desc
+	filterFailures         *prometheus.Desc
 }
 
 func NewWatchCollector(client *cdio.ApiClient) *watchCollector {
@@ -58,6 +62,26 @@ func NewWatchCollector(client *cdio.ApiClient) *watchCollector {
 			"Number of history snapshots stored for a watch",
 			labels, nil,
 		),
+		paused: prometheus.NewDesc(
+			prometheus.BuildFQName(namespace, "watch", "paused"),
+			"Whether a watch is paused (1) or not (0)",
+			labels, nil,
+		),
+		notificationMuted: prometheus.NewDesc(
+			prometheus.BuildFQName(namespace, "watch", "notification_muted"),
+			"Whether notifications of a watch are muted (1) or not (0)",
+			labels, nil,
+		),
+		lastError: prometheus.NewDesc(
+			prometheus.BuildFQName(namespace, "watch", "last_error"),
+			"Whether the last check of a watch failed (1) or not (0)",
+			labels, nil,
+		),
+		filterFailures: prometheus.NewDesc(
+			prometheus.BuildFQName(namespace, "watch", "consecutive_filter_failures"),
+			"Number of consecutive checks in which the watch's filter was not found",
+			labels, nil,
+		),
 	}
 }
 
@@ -69,6 +93,10 @@ func (c *watchCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.lastChanged
 	ch <- c.lastChecked
 	ch <- c.historySnapshotCount
+	ch <- c.paused
+	ch <- c.notificationMuted
+	ch <- c.lastError
+	ch <- c.filterFailures
 }
 
 func (c *watchCollector) Collect(ch chan<- prometheus.Metric) {
@@ -99,6 +127,10 @@ func (c *watchCollector) Collect(ch chan<- prometheus.Metric) {
 				if watchData.HistoryN != nil {
 					ch <- prometheus.MustNewConstMetric(c.historySnapshotCount, prometheus.GaugeValue, float64(*watchData.HistoryN), metricLabels...)
 				}
+				ch <- prometheus.MustNewConstMetric(c.paused, prometheus.GaugeValue, boolToFloat(watchData.Paused), metricLabels...)
+				ch <- prometheus.MustNewConstMetric(c.notificationMuted, prometheus.GaugeValue, boolToFloat(watchData.NotificationMuted), metricLabels...)
+				ch <- prometheus.MustNewConstMetric(c.lastError, prometheus.GaugeValue, boolToFloat(bool(watchData.LastError)), metricLabels...)
+				ch <- prometheus.MustNewConstMetric(c.filterFailures, prometheus.GaugeValue, float64(watchData.ConsecutiveFilterFailures), metricLabels...)
 			}
 		} else {
 			slog.Error("error while fetching watch", "uuid", uuid, "err", err)

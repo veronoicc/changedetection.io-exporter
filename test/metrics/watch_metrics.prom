@@ -26,3 +26,19 @@ changedetectionio_watch_last_checked_timestamp_seconds{source="www.item-2.org", 
 # TYPE changedetectionio_watch_history_snapshot_count gauge
 changedetectionio_watch_history_snapshot_count{source="www.item-1.org", title="Item 1", uuid="8df67c7f-824d-5f6b-a1bc-2af92f4886ab"} 5
 changedetectionio_watch_history_snapshot_count{source="www.item-2.org", title="Item 2", uuid="6d5c17f9-5797-5836-b164-de8b7ce0ccda"} 5
+# HELP changedetectionio_watch_paused Whether a watch is paused (1) or not (0)
+# TYPE changedetectionio_watch_paused gauge
+changedetectionio_watch_paused{source="www.item-1.org", title="Item 1", uuid="8df67c7f-824d-5f6b-a1bc-2af92f4886ab"} 0
+changedetectionio_watch_paused{source="www.item-2.org", title="Item 2", uuid="6d5c17f9-5797-5836-b164-de8b7ce0ccda"} 0
+# HELP changedetectionio_watch_notification_muted Whether notifications of a watch are muted (1) or not (0)
+# TYPE changedetectionio_watch_notification_muted gauge
+changedetectionio_watch_notification_muted{source="www.item-1.org", title="Item 1", uuid="8df67c7f-824d-5f6b-a1bc-2af92f4886ab"} 0
+changedetectionio_watch_notification_muted{source="www.item-2.org", title="Item 2", uuid="6d5c17f9-5797-5836-b164-de8b7ce0ccda"} 0
+# HELP changedetectionio_watch_last_error Whether the last check of a watch failed (1) or not (0)
+# TYPE changedetectionio_watch_last_error gauge
+changedetectionio_watch_last_error{source="www.item-1.org", title="Item 1", uuid="8df67c7f-824d-5f6b-a1bc-2af92f4886ab"} 0
+changedetectionio_watch_last_error{source="www.item-2.org", title="Item 2", uuid="6d5c17f9-5797-5836-b164-de8b7ce0ccda"} 0
+# HELP changedetectionio_watch_consecutive_filter_failures Number of consecutive checks in which the watch's filter was not found
+# TYPE changedetectionio_watch_consecutive_filter_failures gauge
+changedetectionio_watch_consecutive_filter_failures{source="www.item-1.org", title="Item 1", uuid="8df67c7f-824d-5f6b-a1bc-2af92f4886ab"} 0
+changedetectionio_watch_consecutive_filter_failures{source="www.item-2.org", title="Item 2", uuid="6d5c17f9-5797-5836-b164-de8b7ce0ccda"} 0

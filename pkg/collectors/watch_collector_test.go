@@ -21,6 +21,10 @@ var (
 		"changedetectionio_watch_last_changed_timestamp_seconds",
 		"changedetectionio_watch_last_checked_timestamp_seconds",
 		"changedetectionio_watch_history_snapshot_count",
+		"changedetectionio_watch_paused",
+		"changedetectionio_watch_notification_muted",
+		"changedetectionio_watch_last_error",
+		"changedetectionio_watch_consecutive_filter_failures",
 	}
 )
 
