@@ -3,6 +3,7 @@
 package cdio
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,6 +15,7 @@ import (
 )
 
 var ErrNotFound = errors.New("not found")
+var ErrNoPriceData = errors.New("snapshot contains no price data")
 
 type ApiClient struct {
 	Client  *http.Client
@@ -102,23 +104,23 @@ func (client *ApiClient) GetLatestPriceSnapshot(id string) (*data.PriceData, err
 		return nil, err
 	}
 
-	var priceData = data.PriceData{}
-	err = json.Unmarshal(bodyText, &priceData)
-	if err != nil {
-		// check if the error is due to the response being an array
-		if err.Error() == "json: cannot unmarshal array into Go value of type data.PriceData" {
-			var priceDataArray []data.PriceData
-			err = json.Unmarshal(bodyText, &priceDataArray)
-			if err != nil {
-				slog.Error("error while decoding price snapshot", "err", err)
-				return nil, err
-			}
-			return &priceDataArray[0], nil
+	var snapshots []data.PriceData
+	body := bytes.TrimSpace(bodyText)
+	if bytes.HasPrefix(body, []byte("[")) {
+		err = json.Unmarshal(body, &snapshots)
+	} else {
+		var single data.PriceData
+		if err = json.Unmarshal(body, &single); err == nil {
+			snapshots = []data.PriceData{single}
 		}
-		slog.Error("error while decoding price snapshot", "err", err)
+	}
+	if err != nil {
 		return nil, err
 	}
-	return &priceData, nil
+	if len(snapshots) == 0 || snapshots[0].Price == nil {
+		return nil, ErrNoPriceData
+	}
+	return &snapshots[0], nil
 }
 
 func (client *ApiClient) GetSystemInfo() (*data.SystemInfo, error) {

@@ -20,6 +20,7 @@ type ApiTestServerOptions struct {
 	PricesAsArray bool
 	SystemInfo    *data.SystemInfo
 	ForcedStatus  int
+	RawSnapshots  map[string]string
 }
 type ApiTestServerOption func(*ApiTestServerOptions)
 
@@ -30,6 +31,16 @@ func (o ApiTestServerOptions) String() string {
 func WithPricesAsArray() ApiTestServerOption {
 	return func(o *ApiTestServerOptions) {
 		o.PricesAsArray = true
+	}
+}
+
+// WithRawSnapshot makes history/latest of a watch return body verbatim as text/plain.
+func WithRawSnapshot(uuid, body string) ApiTestServerOption {
+	return func(o *ApiTestServerOptions) {
+		if o.RawSnapshots == nil {
+			o.RawSnapshots = map[string]string{}
+		}
+		o.RawSnapshots[uuid] = body
 	}
 }
 
@@ -78,7 +89,7 @@ func NewTestItem(title string, price float64, currency string, checkCount int, f
 		NotificationAlertCount: alertCount,
 		LastCheckStatus:        200,
 		PriceData: &data.PriceData{
-			Price:        price,
+			Price:        &price,
 			Currency:     currency,
 			Availability: "InStock",
 		},
@@ -138,8 +149,12 @@ func CreateTestApiServer(t *testing.T, watches map[string]*data.WatchItem, optio
 					if actionIndex > -1 {
 						switch matches[actionIndex] {
 						case "history/latest":
-							// return price data
-							if opts.PricesAsArray {
+							if raw, ok := opts.RawSnapshots[uuid]; ok {
+								rw.Header().Set("Content-Type", "text/plain")
+								_, _ = rw.Write([]byte(raw))
+							} else if watch.PriceData == nil {
+								rw.WriteHeader(http.StatusNotFound)
+							} else if opts.PricesAsArray {
 								writeJson(rw, []data.PriceData{*watch.PriceData})
 							} else {
 								writeJson(rw, watch.PriceData)

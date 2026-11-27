@@ -46,10 +46,10 @@ func (c *priceCollector) Collect(ch chan<- prometheus.Metric) {
 				slog.Error("skipping watch", "uuid", uuid, "err", err)
 				continue
 			} else {
-				ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, pData.Price, metricLabels...)
+				ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, *pData.Price, metricLabels...)
 			}
 		} else {
-			slog.Error("error while fetching price snapshot", "uuid", uuid, "err", err)
+			slog.Debug("skipping watch without price snapshot", "uuid", uuid, "err", err)
 		}
 	}
 }

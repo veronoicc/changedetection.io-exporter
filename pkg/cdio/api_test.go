@@ -102,7 +102,7 @@ func TestGetLatestPriceSnapshot(t *testing.T) {
 	priceData, err := api.GetLatestPriceSnapshot(uuid)
 
 	testutil.Ok(t, err)
-	testutil.Equals(t, float64(100), priceData.Price)
+	testutil.Equals(t, float64(100), *priceData.Price)
 	testutil.Equals(t, "USD", priceData.Currency)
 }
 
@@ -130,8 +130,36 @@ func TestGetLatestPriceSnapshot_ArrayPriceData(t *testing.T) {
 	priceData, err := api.GetLatestPriceSnapshot(uuid)
 
 	testutil.Ok(t, err)
-	testutil.Equals(t, float64(100), priceData.Price)
+	testutil.Equals(t, float64(100), *priceData.Price)
 	testutil.Equals(t, "USD", priceData.Currency)
+}
+
+func rawSnapshotErr(t *testing.T, body string) (*data.PriceData, error) {
+	watchDb := testutil.NewWatchDb(0)
+	uuid, watchItem := testutil.NewTestItem("Test Me", 100, "USD", 20, 15, 10)
+	watchDb[uuid] = watchItem
+	server := testutil.CreateTestApiServer(t, watchDb, testutil.WithRawSnapshot(uuid, body))
+	defer server.Close()
+
+	return NewTestApiClient(server.URL()).GetLatestPriceSnapshot(uuid)
+}
+
+func TestGetLatestPriceSnapshot_TextSnapshot(t *testing.T) {
+	priceData, err := rawSnapshotErr(t, "Just some page text")
+	testutil.Assert(t, err != nil, "expected error for text snapshot")
+	testutil.Equals(t, (*data.PriceData)(nil), priceData)
+}
+
+func TestGetLatestPriceSnapshot_EmptyArray(t *testing.T) {
+	priceData, err := rawSnapshotErr(t, "[]")
+	testutil.Assert(t, errors.Is(err, ErrNoPriceData), "expected ErrNoPriceData, got %v", err)
+	testutil.Equals(t, (*data.PriceData)(nil), priceData)
+}
+
+func TestGetLatestPriceSnapshot_NoPriceField(t *testing.T) {
+	priceData, err := rawSnapshotErr(t, `{"@type":"Product","name":"x"}`)
+	testutil.Assert(t, errors.Is(err, ErrNoPriceData), "expected ErrNoPriceData, got %v", err)
+	testutil.Equals(t, (*data.PriceData)(nil), priceData)
 }
 
 func TestGetWatches_Forbidden(t *testing.T) {

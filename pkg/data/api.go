@@ -32,9 +32,9 @@ type WatchItem struct {
 }
 
 type PriceData struct {
-	Price        float64 `json:"price"`
-	Currency     string  `json:"priceCurrency"`
-	Availability string  `json:"availability"`
+	Price        *float64 `json:"price"`
+	Currency     string   `json:"priceCurrency"`
+	Availability string   `json:"availability"`
 }
 
 type SystemInfo struct {
