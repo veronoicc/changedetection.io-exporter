@@ -81,7 +81,9 @@ func NewWatchDb(numItems int) map[string]*data.WatchItem {
 }
 
 func NewTestItem(title string, price float64, currency string, checkCount int, fetchTime float64, alertCount int) (string, *data.WatchItem) {
-	return uuid.New().String(), &data.WatchItem{
+	return uuid.NewSHA1(uuid.NameSpaceOID, []byte(title)).String(), &data.WatchItem{
+		LastChanged:            1700000000,
+		LastChecked:            1700000100,
 		Title:                  title,
 		Url:                    fmt.Sprintf("https://www.%s.org/", strings.ReplaceAll(strings.ToLower(title), " ", "-")),
 		CheckCount:             checkCount,
