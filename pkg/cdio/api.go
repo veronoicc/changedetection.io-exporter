@@ -47,7 +47,9 @@ func (client *ApiClient) getRequest(method string, url string, body io.Reader) (
 		slog.Error("error while building request", "err", err)
 		return nil, err
 	}
-	req.Header.Add("x-api-key", client.key)
+	if client.key != "" {
+		req.Header.Add("x-api-key", client.key)
+	}
 	return req, nil
 }
 

@@ -109,12 +109,12 @@ The exporter is configured using the following environment variables:
 |Environment Variable|Default value|Mandatory?|
 |---|---|---|
 |`CDIO_API_BASE_URL`|-|yes|
-|`CDIO_API_KEY`|-|yes|
+|`CDIO_API_KEY`|-|no|
 |`CDIO_API_TIMEOUT`|`10s`|no|
 |`PORT`|`9123`|no|
 |`LOG_LEVEL`|`info`|no|
 
-For all scenarios, setting both the `CDIO_API_BASE_URL` and a `CDIO_API_KEY` environment variable is mandatory, and the exporter will panic on startup if any of those is missing.
+For all scenarios, setting the `CDIO_API_BASE_URL` environment variable is mandatory, and the exporter will exit on startup if it is missing. `CDIO_API_KEY` is only needed if API authentication is enabled in changedetection.io; without it, requests are sent without an `x-api-key` header. `CDIO_API_TIMEOUT` is a Go duration (e.g. `30s`); `0` disables the timeout.
 
 ## Usage
 Metrics can be access by requesting the path `/metrics` using the exporter's hostname and its configured port (or the default one of 9123).

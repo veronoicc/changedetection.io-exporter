@@ -26,6 +26,13 @@ func TestGetRequestApiKey(t *testing.T) {
 	testutil.Equals(t, apiKey, request.Header.Get("x-api-key"))
 }
 
+func TestGetRequest_NoApiKey(t *testing.T) {
+	api := NewApiClient("http://localhost", "")
+	request, err := api.getRequest("GET", "/watch", nil)
+	testutil.Ok(t, err)
+	testutil.Equals(t, 0, len(request.Header.Values("x-api-key")))
+}
+
 func TestGetRequest_DoesNotLogApiKey(t *testing.T) {
 	var buf bytes.Buffer
 	prev := slog.Default()

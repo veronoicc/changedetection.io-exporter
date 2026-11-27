@@ -63,9 +63,12 @@ func main() {
 	if port == "" {
 		port = "9123"
 	}
-	if apiUrl == "" || apiKey == "" {
-		slog.Error("CDIO_API_BASE_URL and CDIO_API_KEY environment variables must be set")
+	if apiUrl == "" {
+		slog.Error("CDIO_API_BASE_URL environment variable must be set")
 		os.Exit(1)
+	}
+	if apiKey == "" {
+		slog.Info("CDIO_API_KEY not set, querying the changedetection.io API without authentication")
 	}
 
 	apiTimeout, err := parseTimeout(timeout)
