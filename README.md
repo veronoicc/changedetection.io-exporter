@@ -1,6 +1,6 @@
 # Changedetection.io Prometheus Exporter
-[![GitHub Release](https://img.shields.io/github/v/release/schaermu/changedetection.io-exporter)](https://github.com/schaermu/changedetection.io-exporter/releases/)
-[![golangci-lint](https://github.com/schaermu/changedetection.io-exporter/actions/workflows/golangci-lint.yml/badge.svg)](https://github.com/schaermu/changedetection.io-exporter/actions/workflows/golangci-lint.yml) [![tests](https://github.com/schaermu/changedetection.io-exporter/actions/workflows/test.yml/badge.svg)](https://github.com/schaermu/changedetection.io-exporter/actions/workflows/test.yml) [![coverage](https://github.com/schaermu/changedetection.io-exporter/wiki/coverage.svg)](https://raw.githack.com/wiki/schaermu/changedetection.io-exporter/coverage.html)
+[![Release](https://img.shields.io/gitea/v/release/veronoicc/changedetection.io-exporter?gitea_url=https%3A%2F%2Fgit.sapphic.world)](https://git.sapphic.world/veronoicc/changedetection.io-exporter/releases)
+[![golangci-lint](https://git.sapphic.world/veronoicc/changedetection.io-exporter/badges/workflows/golangci-lint.yml/badge.svg)](https://git.sapphic.world/veronoicc/changedetection.io-exporter/actions?workflow=golangci-lint.yml) [![tests](https://git.sapphic.world/veronoicc/changedetection.io-exporter/badges/workflows/test.yml/badge.svg)](https://git.sapphic.world/veronoicc/changedetection.io-exporter/actions?workflow=test.yml)
 
 This application exports the latest prices of watches configured inside a [changedetection.io](https://changedetection.io) instance as prometheus-compatible metrics. Additionally, the exporter exposes metrics regarding scraping statistics and certain system information in order to enable system monitoring as well.
 
@@ -18,7 +18,7 @@ The recommended way to run the exporter is as a part of your docker-compose stac
 ```yaml
 services:
   changedection-exporter:
-    image: ghcr.io/schaermu/changedetection.io-exporter:latest
+    image: git.sapphic.world/veronoicc/changedetection.io-exporter:latest
     container_name: changedetection-exporter
     restart: unless-stopped
     environment:
@@ -55,7 +55,7 @@ spec:
     spec:
       containers:
         - name: exporter
-          image: ghcr.io/schaermu/changedetection.io-exporter:latest
+          image: git.sapphic.world/veronoicc/changedetection.io-exporter:latest
           env:
             - name: CDIO_API_BASE_URL
               value: http://changedetection:5000

@@ -9,7 +9,7 @@ GOLANGCILINT=go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15
 all: clean test build
 
 docker:
-	docker buildx build --platform linux/amd64,linux/arm64,linux/arm/v7 -t ghcr.io/schaermu/changedetection.io-exporter:latest .
+	docker buildx build --platform linux/amd64,linux/arm64,linux/arm/v7 -t git.sapphic.world/veronoicc/changedetection.io-exporter:latest .
 
 build:
 	GOARCH=amd64 GOOS=linux go build -o ./build/${BINARY_NAME} .
