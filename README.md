@@ -30,9 +30,80 @@ services:
 ```
 This example assumes that you have started an instance of changedetection.io within the same docker network reachable via hostname `changedetection` and didn't change the default port of 5000.
 
-### Kubernetes (tbd)
+### Kubernetes
+```yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: changedetection-exporter
+stringData:
+  api-key: "..."
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: changedetection-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: changedetection-exporter
+  template:
+    metadata:
+      labels:
+        app: changedetection-exporter
+    spec:
+      containers:
+        - name: exporter
+          image: ghcr.io/schaermu/changedetection.io-exporter:latest
+          env:
+            - name: CDIO_API_BASE_URL
+              value: http://changedetection:5000
+            - name: CDIO_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: changedetection-exporter
+                  key: api-key
+                  optional: true
+          ports:
+            - name: metrics
+              containerPort: 9123
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: metrics
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: changedetection-exporter
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9123"
+spec:
+  type: ClusterIP
+  selector:
+    app: changedetection-exporter
+  ports:
+    - name: metrics
+      port: 9123
+      targetPort: metrics
 ```
-```
+This example assumes changedetection.io is reachable in the same namespace via the service name `changedetection` on port 5000.
 
 The exporter is configured using the following environment variables:
 |Environment Variable|Default value|Mandatory?|
@@ -46,6 +117,8 @@ For all scenarios, setting both the `CDIO_API_BASE_URL` and a `CDIO_API_KEY` env
 
 ## Usage
 Metrics can be access by requesting the path `/metrics` using the exporter's hostname and its configured port (or the default one of 9123).
+
+An example Grafana dashboard is available at [`examples/grafana-dashboard.json`](examples/grafana-dashboard.json).
 
 If you want to read those metrics into Prometheus or VictoriaMetrics, you have to configure a scraper like this:
 
