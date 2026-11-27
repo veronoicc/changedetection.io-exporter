@@ -81,7 +81,7 @@ func NewWatchDb(numItems int) map[string]*data.WatchItem {
 }
 
 func NewTestItem(title string, price float64, currency string, checkCount int, fetchTime float64, alertCount int) (string, *data.WatchItem) {
-	historyN := 5
+	historyN, lastCheckStatus := 5, 200
 	return uuid.NewSHA1(uuid.NameSpaceOID, []byte(title)).String(), &data.WatchItem{
 		LastChanged:            1700000000,
 		LastChecked:            1700000100,
@@ -91,7 +91,7 @@ func NewTestItem(title string, price float64, currency string, checkCount int, f
 		HistoryN:               &historyN,
 		FetchTime:              fetchTime,
 		NotificationAlertCount: alertCount,
-		LastCheckStatus:        200,
+		LastCheckStatus:        &lastCheckStatus,
 		PriceData: &data.PriceData{
 			Price:        &price,
 			Currency:     currency,

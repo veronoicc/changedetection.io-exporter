@@ -47,6 +47,21 @@ func TestWatchCollector_DuplicateTitleAndHost(t *testing.T) {
 	}
 }
 
+func TestWatchCollector_OmitsLastCheckStatusWhenMissing(t *testing.T) {
+	_, watchDb := testutil.NewCollectorTestDb()
+	for _, w := range watchDb {
+		w.LastCheckStatus = nil
+	}
+	server := testutil.CreateTestApiServer(t, watchDb)
+	defer server.Close()
+
+	c := NewWatchCollector(cdio.NewTestApiClient(server.URL()))
+
+	if n := promtestutil.CollectAndCount(c, "changedetectionio_watch_last_check_status"); n != 0 {
+		t.Fatalf("Expected 0 last_check_status series, got %d", n)
+	}
+}
+
 func TestWatchCollector_UntitledWatchUsesPageTitle(t *testing.T) {
 	_, watchDb := testutil.NewCollectorTestDb()
 	emptyUuid, untitled := testutil.NewTestItem("", 100, "CHF", 20, 15, 10)

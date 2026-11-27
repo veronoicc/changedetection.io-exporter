@@ -29,7 +29,7 @@ type WatchItem struct {
 	CheckCount                int           `json:"check_count,omitempty"`
 	FetchTime                 float64       `json:"fetch_time,omitempty"`
 	NotificationAlertCount    int           `json:"notification_alert_count,omitempty"`
-	LastCheckStatus           int           `json:"last_check_status,omitempty"`
+	LastCheckStatus           *int          `json:"last_check_status,omitempty"`
 	PriceData                 *PriceData    `json:"price,omitempty"`
 	PageTitle                 string        `json:"page_title,omitempty"`
 	Link                      string        `json:"link,omitempty"`
