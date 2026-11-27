@@ -63,7 +63,7 @@ func (c *watchCollector) Collect(ch chan<- prometheus.Metric) {
 	for uuid := range watches {
 		// get latest watch data
 		if watchData, err := c.ApiClient.GetWatchData(uuid); err == nil {
-			if metricLabels, err := watchData.GetMetrics(); err != nil {
+			if metricLabels, err := watchData.GetMetrics(uuid); err != nil {
 				slog.Error("skipping watch", "uuid", uuid, "err", err)
 				continue
 			} else {

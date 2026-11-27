@@ -5,6 +5,8 @@ package collectors
 import (
 	"testing"
 
+	promtestutil "github.com/prometheus/client_golang/prometheus/testutil"
+
 	"github.com/schaermu/changedetection.io-exporter/internal/testutil"
 	"github.com/schaermu/changedetection.io-exporter/pkg/cdio"
 )
@@ -28,6 +30,20 @@ func TestWatchCollector(t *testing.T) {
 
 	//testutil.ExpectMetricCount(t, c, 2, expectedWatchMetrics...)
 	testutil.ExpectMetrics(t, c, "watch_metrics.prom", expectedWatchMetrics...)
+}
+
+func TestWatchCollector_DuplicateTitleAndHost(t *testing.T) {
+	_, watchDb := testutil.NewCollectorTestDb()
+	_, dup := testutil.NewTestItem("Item 1", 100, "USD", 20, 15, 10)
+	watchDb["11111111-1111-1111-1111-111111111111"] = dup
+	server := testutil.CreateTestApiServer(t, watchDb)
+	defer server.Close()
+
+	c := NewWatchCollector(cdio.NewTestApiClient(server.URL()))
+
+	if n := promtestutil.CollectAndCount(c, "changedetectionio_watch_check_count"); n != 3 {
+		t.Fatalf("Expected 3 check_count series, got %d", n)
+	}
 }
 
 func TestWatchCollector_IgnoresWatchesWithoutTitle(t *testing.T) {

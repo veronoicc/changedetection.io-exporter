@@ -69,7 +69,7 @@ type SystemInfo struct {
 	NewVersionAvailable *bool             `json:"new_version_available,omitempty"`
 }
 
-func (w *WatchItem) GetMetrics() ([]string, error) {
+func (w *WatchItem) GetMetrics(uuid string) ([]string, error) {
 	url, err := url.ParseRequestURI(w.Url)
 	if err != nil {
 		return nil, err
@@ -80,5 +80,5 @@ func (w *WatchItem) GetMetrics() ([]string, error) {
 	if w.Title == "" {
 		return nil, fmt.Errorf("title is empty")
 	}
-	return []string{w.Title, url.Host}, nil
+	return []string{uuid, w.Title, url.Host}, nil
 }

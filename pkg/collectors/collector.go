@@ -10,7 +10,7 @@ import (
 
 var (
 	namespace = "changedetectionio"
-	labels    = []string{"title", "source"}
+	labels    = []string{"uuid", "title", "source"}
 )
 
 type baseCollector struct {

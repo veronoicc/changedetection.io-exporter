@@ -42,7 +42,7 @@ func (c *priceCollector) Collect(ch chan<- prometheus.Metric) {
 	for uuid, watch := range watches {
 		// get latest price snapshot
 		if pData, err := c.ApiClient.GetLatestPriceSnapshot(uuid); err == nil {
-			if metricLabels, err := watch.GetMetrics(); err != nil {
+			if metricLabels, err := watch.GetMetrics(uuid); err != nil {
 				slog.Error("skipping watch", "uuid", uuid, "err", err)
 				continue
 			} else {
