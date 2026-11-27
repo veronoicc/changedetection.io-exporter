@@ -4,7 +4,7 @@
 
 This application exports the latest prices of watches configured inside a [changedetection.io](https://changedetection.io) instance as prometheus-compatible metrics. Additionally, the exporter exposes metrics regarding scraping statistics and certain system information in order to enable system monitoring as well.
 
-- Exposes price metrics for eligible watches (must be of type @Offer).
+- Exposes price metrics for restock_diff watches and for watches whose snapshot is a JSON `@type: Offer`.
 - Exposes scrape metrics to monitor performance of your watches.
 - Monitor instance metrics like queue size, uptime or overdue watches.
 - Visualize watches with the same name (but different sources) to compare price developments.
