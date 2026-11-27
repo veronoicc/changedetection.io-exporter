@@ -9,10 +9,12 @@ import (
 	promtestutil "github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/schaermu/changedetection.io-exporter/internal/testutil"
 	"github.com/schaermu/changedetection.io-exporter/pkg/cdio"
+	"github.com/schaermu/changedetection.io-exporter/pkg/data"
 )
 
 var (
-	expectedPriceMetrics = []string{"changedetectionio_watch_price"}
+	expectedPriceMetrics   = []string{"changedetectionio_watch_price"}
+	expectedRestockMetrics = []string{"changedetectionio_watch_price", "changedetectionio_watch_last_price", "changedetectionio_watch_in_stock"}
 )
 
 func TestPriceCollector(t *testing.T) {
@@ -81,4 +83,48 @@ changedetectionio_watch_price{currency="CHF",source="www.untitled.org",title="Un
 	if err := promtestutil.CollectAndCompare(c, strings.NewReader(expected), expectedPriceMetrics...); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestPriceCollector_RestockWatchWithoutState(t *testing.T) {
+	_, watchDb := testutil.NewCollectorTestDb()
+	id, item := testutil.NewRestockTestItem("Restock 1", 0, 0, "EUR", true)
+	item.RestockState = &data.RestockState{}
+	watchDb[id] = item
+	server := testutil.CreateTestApiServer(t, watchDb)
+	defer server.Close()
+
+	c := NewPriceCollector(cdio.NewTestApiClient(server.URL()))
+
+	if n := promtestutil.CollectAndCount(c, expectedRestockMetrics...); n != 2 {
+		t.Fatalf("expected 2 series (Item 1 and Item 2 prices), got %d", n)
+	}
+}
+
+func TestPriceCollector_SkipsTextSnapshots(t *testing.T) {
+	_, watchDb := testutil.NewCollectorTestDb()
+	id, item := testutil.NewTestItem("Text 1", 0, "", 20, 15, 10)
+	item.PriceData = nil
+	watchDb[id] = item
+	server := testutil.CreateTestApiServer(t, watchDb, testutil.WithRawSnapshot(id, "Just text"))
+	defer server.Close()
+
+	c := NewPriceCollector(cdio.NewTestApiClient(server.URL()))
+
+	testutil.ExpectMetricCount(t, c, 2, expectedPriceMetrics...)
+}
+
+func TestPriceCollector_SkipsOtherProcessors(t *testing.T) {
+	_, watchDb := testutil.NewCollectorTestDb()
+	for _, w := range watchDb {
+		if w.Title == "Item 2" {
+			w.Processor = "image_ssim_diff"
+		}
+	}
+	server := testutil.CreateTestApiServer(t, watchDb)
+	defer server.Close()
+
+	c := NewPriceCollector(cdio.NewTestApiClient(server.URL()))
+
+	testutil.ExpectMetricCount(t, c, 1, expectedPriceMetrics...)
+	testutil.ExpectMetrics(t, c, "price_metrics_autounregister.prom", expectedPriceMetrics...)
 }

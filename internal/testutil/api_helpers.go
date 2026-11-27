@@ -100,6 +100,15 @@ func NewTestItem(title string, price float64, currency string, checkCount int, f
 	}
 }
 
+// NewRestockTestItem returns a restock_diff watch carrying its price state natively and no Offer snapshot.
+func NewRestockTestItem(title string, price, lastPrice float64, currency string, inStock bool) (string, *data.WatchItem) {
+	id, item := NewTestItem(title, 0, "", 20, 15, 10)
+	item.PriceData = nil
+	item.Processor = "restock_diff"
+	item.RestockState = &data.RestockState{InStock: &inStock, Price: &price, Currency: currency, LastPrice: &lastPrice}
+	return id, item
+}
+
 func writeJson(rw http.ResponseWriter, v any) {
 	if res, err := json.Marshal(v); err == nil {
 		rw.Header().Set("Content-Type", "application/json")

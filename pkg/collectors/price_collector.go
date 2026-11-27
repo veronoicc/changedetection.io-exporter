@@ -37,19 +37,34 @@ func (c *priceCollector) Collect(ch chan<- prometheus.Metric) {
 	watches, err := c.ApiClient.GetWatches()
 	if err != nil {
 		slog.Error("error while fetching watches", "err", err)
+		return
 	}
 
 	for uuid, watch := range watches {
-		// get latest price snapshot
-		if pData, err := c.ApiClient.GetLatestPriceSnapshot(uuid); err == nil {
-			if metricLabels, err := watch.GetMetrics(uuid); err != nil {
-				slog.Error("skipping watch", "uuid", uuid, "err", err)
-				continue
-			} else {
-				ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, *pData.Price, append(metricLabels, pData.Currency)...)
-			}
-		} else {
-			slog.Debug("skipping watch without price snapshot", "uuid", uuid, "err", err)
+		metricLabels, err := watch.GetMetrics(uuid)
+		if err != nil {
+			// the watch collector already logs this at error level
+			slog.Debug("skipping watch", "uuid", uuid, "err", err)
+			continue
 		}
+
+		if rs := watch.RestockState; rs != nil {
+			if rs.Price != nil {
+				ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, *rs.Price, metricLabels[0], metricLabels[1], metricLabels[2], rs.Currency)
+			}
+			continue
+		}
+
+		// other processors never produce Offer snapshots; "" means an older API that does not report processor
+		if watch.Processor != "" && watch.Processor != "text_json_diff" {
+			continue
+		}
+
+		pData, err := c.ApiClient.GetLatestPriceSnapshot(uuid)
+		if err != nil {
+			slog.Debug("skipping watch without price snapshot", "uuid", uuid, "err", err)
+			continue
+		}
+		ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, *pData.Price, metricLabels[0], metricLabels[1], metricLabels[2], pData.Currency)
 	}
 }
