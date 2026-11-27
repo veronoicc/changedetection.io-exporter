@@ -3,6 +3,7 @@
 package data
 
 import (
+	"encoding/json"
 	"slices"
 	"testing"
 )
@@ -118,5 +119,33 @@ func TestWatchItem_GetMetrics_EmptyHost(t *testing.T) {
 	_, err := w.GetMetrics("abc")
 	if err == nil {
 		t.Errorf("Expected error, got nil")
+	}
+}
+
+func TestRestockState_FlexiblePrices(t *testing.T) {
+	f := func(v float64) *float64 { return &v }
+	tests := []struct {
+		name, body  string
+		price, last *float64
+	}{
+		{"numbers", `{"price":19.99,"last_price":5}`, f(19.99), f(5)},
+		{"numeric string", `{"price":"19.99","last_price":" 5 "}`, f(19.99), f(5)},
+		{"null", `{"price":null,"last_price":null}`, nil, nil},
+		{"empty string", `{"price":"","last_price":""}`, nil, nil},
+		{"non-numeric string", `{"price":"1.299,00","last_price":"x"}`, nil, nil},
+		{"absent", `{}`, nil, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var rs RestockState
+			if err := json.Unmarshal([]byte(tt.body), &rs); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			for _, c := range []struct{ got, want *float64 }{{rs.Price, tt.price}, {rs.LastPrice, tt.last}} {
+				if (c.got == nil) != (c.want == nil) || (c.got != nil && *c.got != *c.want) {
+					t.Errorf("got %v, want %v", c.got, c.want)
+				}
+			}
+		})
 	}
 }

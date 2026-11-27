@@ -3,6 +3,10 @@
 package collectors
 
 import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -123,6 +127,31 @@ func TestPriceCollector_RestockWatchWithoutState(t *testing.T) {
 
 	if n := promtestutil.CollectAndCount(c, expectedRestockMetrics...); n != 2 {
 		t.Fatalf("expected 2 series (Item 1 and Item 2 prices), got %d", n)
+	}
+}
+
+func TestPriceCollector_RestockWatchWithStringPrice(t *testing.T) {
+	id, restock := testutil.NewRestockTestItem("Restock 1", 0, 0, "EUR", true)
+	body, err := json.Marshal(map[string]*data.WatchItem{id: restock})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// upstream may serve the price as a string
+	body = bytes.Replace(body, []byte(`"price":0`), []byte(`"price":"19.99"`), 1)
+	server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) {
+		rw.Header().Set("Content-Type", "application/json")
+		_, _ = rw.Write(body)
+	}))
+	defer server.Close()
+
+	c := NewPriceCollector(cdio.NewTestApiClient(server.URL))
+
+	expected := `# HELP changedetectionio_watch_price Current price of an offer type watch
+# TYPE changedetectionio_watch_price gauge
+changedetectionio_watch_price{currency="EUR",source="www.restock-1.org",title="Restock 1",uuid="435fb9f1-47f5-5c64-b6a7-c6836c3755f6"} 19.99
+`
+	if err := promtestutil.CollectAndCompare(c, strings.NewReader(expected), "changedetectionio_watch_price"); err != nil {
+		t.Fatal(err)
 	}
 }
 

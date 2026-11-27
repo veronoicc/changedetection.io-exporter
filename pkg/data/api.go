@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"strconv"
+	"strings"
 )
 
 type StringBoolean bool
@@ -46,6 +48,31 @@ type RestockState struct {
 	Price     *float64 `json:"price"`
 	Currency  string   `json:"currency"`
 	LastPrice *float64 `json:"last_price"`
+}
+
+// UnmarshalJSON accepts prices as number or numeric string; anything else leaves the price absent.
+// Upstream stores microdata prices raw, so a string must not fail the whole watch list.
+func (rs *RestockState) UnmarshalJSON(b []byte) error {
+	type plain RestockState
+	aux := struct {
+		*plain
+		Price     json.RawMessage `json:"price"`
+		LastPrice json.RawMessage `json:"last_price"`
+	}{plain: (*plain)(rs)}
+	if err := json.Unmarshal(b, &aux); err != nil {
+		return err
+	}
+	rs.Price, rs.LastPrice = flexFloat(aux.Price), flexFloat(aux.LastPrice)
+	return nil
+}
+
+func flexFloat(raw json.RawMessage) *float64 {
+	s := strings.Trim(strings.TrimSpace(string(raw)), `"`)
+	f, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
+	if err != nil {
+		return nil
+	}
+	return &f
 }
 
 type PriceData struct {
