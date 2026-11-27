@@ -22,6 +22,7 @@ type systemCollector struct {
 	allPaused           *prometheus.Desc
 	allMuted            *prometheus.Desc
 	newVersionAvailable *prometheus.Desc
+	up                  *prometheus.Desc
 }
 
 func systemDesc(name, help string) *prometheus.Desc {
@@ -57,6 +58,11 @@ func NewSystemCollector(client *cdio.ApiClient) *systemCollector {
 		allPaused:           systemDesc("all_paused", "Whether all watches are paused globally (1) or not (0)"),
 		allMuted:            systemDesc("all_muted", "Whether notifications are muted globally (1) or not (0)"),
 		newVersionAvailable: systemDesc("new_version_available", "Whether a newer changedetection.io version is available (1) or not (0)"),
+		up: prometheus.NewDesc(
+			prometheus.BuildFQName(namespace, "", "up"),
+			"Whether the last query of the changedetection.io API was successful (1) or not (0)",
+			nil, nil,
+		),
 	}
 }
 
@@ -71,6 +77,7 @@ func (c *systemCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.allPaused
 	ch <- c.allMuted
 	ch <- c.newVersionAvailable
+	ch <- c.up
 }
 
 func (c *systemCollector) Collect(ch chan<- prometheus.Metric) {
@@ -80,8 +87,10 @@ func (c *systemCollector) Collect(ch chan<- prometheus.Metric) {
 	system, err := c.ApiClient.GetSystemInfo()
 	if err != nil {
 		slog.Error("error while fetching system info", "err", err)
+		ch <- prometheus.MustNewConstMetric(c.up, prometheus.GaugeValue, 0)
 		return
 	}
+	ch <- prometheus.MustNewConstMetric(c.up, prometheus.GaugeValue, 1)
 	gauge := func(d *prometheus.Desc, v float64) {
 		ch <- prometheus.MustNewConstMetric(d, prometheus.GaugeValue, v, system.Version)
 	}

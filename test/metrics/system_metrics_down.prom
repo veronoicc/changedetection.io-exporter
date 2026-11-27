@@ -1,0 +1,3 @@
+# HELP changedetectionio_up Whether the last query of the changedetection.io API was successful (1) or not (0)
+# TYPE changedetectionio_up gauge
+changedetectionio_up 0

@@ -28,3 +28,6 @@ changedetectionio_system_uptime{version="0.1.1"} 1111.1
 # HELP changedetectionio_system_watch_count Current changedetection.io instance watch count
 # TYPE changedetectionio_system_watch_count gauge
 changedetectionio_system_watch_count{version="0.1.1"} 2
+# HELP changedetectionio_up Whether the last query of the changedetection.io API was successful (1) or not (0)
+# TYPE changedetectionio_up gauge
+changedetectionio_up 1

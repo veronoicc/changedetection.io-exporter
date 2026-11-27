@@ -26,6 +26,7 @@ var (
 		"changedetectionio_system_queue_size",
 		"changedetectionio_system_uptime",
 		"changedetectionio_system_watch_count",
+		"changedetectionio_up",
 	}, newSystemMetrics...)
 )
 
@@ -72,4 +73,14 @@ func TestSystemCollector_OlderInstance(t *testing.T) {
 		t.Fatalf("expected no new system metrics, got %d", n)
 	}
 	itestutil.ExpectMetrics(t, c, "system_metrics_legacy.prom", expectedSystemMetrics...)
+}
+
+func TestSystemCollector_ApiDown(t *testing.T) {
+	_, watchDb := itestutil.NewCollectorTestDb()
+	server := itestutil.CreateTestApiServer(t, watchDb)
+	server.Close()
+
+	c := NewSystemCollector(cdio.NewTestApiClient(server.URL()))
+
+	itestutil.ExpectMetrics(t, c, "system_metrics_down.prom", expectedSystemMetrics...)
 }
