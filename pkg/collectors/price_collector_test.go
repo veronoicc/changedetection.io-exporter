@@ -3,8 +3,10 @@
 package collectors
 
 import (
+	"strings"
 	"testing"
 
+	promtestutil "github.com/prometheus/client_golang/prometheus/testutil"
 	"github.com/schaermu/changedetection.io-exporter/internal/testutil"
 	"github.com/schaermu/changedetection.io-exporter/pkg/cdio"
 )
@@ -59,15 +61,24 @@ func TestPriceCollector_NewWatchDuringRuntime(t *testing.T) {
 	testutil.ExpectMetrics(t, c, "price_metrics_autoregister.prom", expectedPriceMetrics...)
 }
 
-func TestPriceCollector_IgnoresWatchesWithoutTitle(t *testing.T) {
+func TestPriceCollector_UntitledWatchUsesPageTitle(t *testing.T) {
 	_, watchDb := testutil.NewCollectorTestDb()
+	emptyUuid, untitled := testutil.NewTestItem("", 100, "CHF", 20, 15, 10)
+	untitled.Url = "https://www.untitled.org/"
+	untitled.PageTitle = "Untitled Page"
+	watchDb[emptyUuid] = untitled
 	server := testutil.CreateTestApiServer(t, watchDb)
-	emptyUuid, emptyTitleItem := testutil.NewTestItem("", 100, "CHF", 20, 15, 10)
-	watchDb[emptyUuid] = emptyTitleItem
 	defer server.Close()
 
-	client := cdio.NewTestApiClient(server.URL())
-	c := NewPriceCollector(client)
+	c := NewPriceCollector(cdio.NewTestApiClient(server.URL()))
 
-	testutil.ExpectMetrics(t, c, "price_metrics.prom", expectedPriceMetrics...)
+	expected := `# HELP changedetectionio_watch_price Current price of an offer type watch
+# TYPE changedetectionio_watch_price gauge
+changedetectionio_watch_price{currency="USD",source="www.item-1.org",title="Item 1",uuid="8df67c7f-824d-5f6b-a1bc-2af92f4886ab"} 100
+changedetectionio_watch_price{currency="USD",source="www.item-2.org",title="Item 2",uuid="6d5c17f9-5797-5836-b164-de8b7ce0ccda"} 200
+changedetectionio_watch_price{currency="CHF",source="www.untitled.org",title="Untitled Page",uuid="0a68eb57-c88a-5f34-9e9d-27f85e68af4f"} 100
+`
+	if err := promtestutil.CollectAndCompare(c, strings.NewReader(expected), expectedPriceMetrics...); err != nil {
+		t.Fatal(err)
+	}
 }

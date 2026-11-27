@@ -69,16 +69,26 @@ type SystemInfo struct {
 	NewVersionAvailable *bool             `json:"new_version_available,omitempty"`
 }
 
+// GetMetrics returns the label values uuid, title, source. The title falls back
+// to the page title and then the link, like changedetection.io's own display label.
 func (w *WatchItem) GetMetrics(uuid string) ([]string, error) {
-	url, err := url.ParseRequestURI(w.Url)
+	rawURL := w.Link
+	if rawURL == "" {
+		rawURL = w.Url
+	}
+	u, err := url.ParseRequestURI(rawURL)
 	if err != nil {
 		return nil, err
-	} else if url.Host == "" {
+	} else if u.Host == "" {
 		return nil, fmt.Errorf("host is empty")
 	}
 
-	if w.Title == "" {
-		return nil, fmt.Errorf("title is empty")
+	title := w.Title
+	if title == "" {
+		title = w.PageTitle
 	}
-	return []string{uuid, w.Title, url.Host}, nil
+	if title == "" {
+		title = rawURL
+	}
+	return []string{uuid, title, u.Host}, nil
 }

@@ -65,13 +65,37 @@ func TestWatchItem_GetMetrics(t *testing.T) {
 	}
 }
 
-func TestWatchItem_GetMetrics_EmptyTitle(t *testing.T) {
-	w := WatchItem{
-		Url: "https://example.com",
+func TestWatchItem_GetMetrics_FallsBackToPageTitle(t *testing.T) {
+	w := WatchItem{PageTitle: "Page", Url: "https://example.com"}
+	metrics, err := w.GetMetrics("abc")
+	if err != nil {
+		t.Fatalf("Expected no error, got %v", err)
 	}
-	_, err := w.GetMetrics("abc")
-	if err == nil {
-		t.Errorf("Expected error, got nil")
+	if metrics[1] != "Page" {
+		t.Errorf("Expected Page, got %v", metrics[1])
+	}
+}
+
+func TestWatchItem_GetMetrics_FallsBackToUrl(t *testing.T) {
+	w := WatchItem{Url: "https://example.com/path"}
+	metrics, err := w.GetMetrics("abc")
+	if err != nil {
+		t.Fatalf("Expected no error, got %v", err)
+	}
+	if metrics[1] != "https://example.com/path" {
+		t.Errorf("Expected the url as title, got %v", metrics[1])
+	}
+}
+
+func TestWatchItem_GetMetrics_PrefersLink(t *testing.T) {
+	w := WatchItem{Url: "https://raw.example.com/", Link: "https://rendered.example.com/"}
+	metrics, err := w.GetMetrics("abc")
+	if err != nil {
+		t.Fatalf("Expected no error, got %v", err)
+	}
+	expected := []string{"abc", "https://rendered.example.com/", "rendered.example.com"}
+	if !slices.Equal(metrics, expected) {
+		t.Errorf("Expected %v, got %v", expected, metrics)
 	}
 }
 
