@@ -14,3 +14,15 @@ changedetectionio_watch_last_check_status{source="www.item-2.org", title="Item 2
 # TYPE changedetectionio_watch_notification_alert_count counter
 changedetectionio_watch_notification_alert_count{source="www.item-1.org", title="Item 1", uuid="8df67c7f-824d-5f6b-a1bc-2af92f4886ab"} 10
 changedetectionio_watch_notification_alert_count{source="www.item-2.org", title="Item 2", uuid="6d5c17f9-5797-5836-b164-de8b7ce0ccda"} 10
+# HELP changedetectionio_watch_last_changed_timestamp_seconds Unix timestamp of the last detected change of a watch (0 if no change yet)
+# TYPE changedetectionio_watch_last_changed_timestamp_seconds gauge
+changedetectionio_watch_last_changed_timestamp_seconds{source="www.item-1.org", title="Item 1", uuid="8df67c7f-824d-5f6b-a1bc-2af92f4886ab"} 1700000000
+changedetectionio_watch_last_changed_timestamp_seconds{source="www.item-2.org", title="Item 2", uuid="6d5c17f9-5797-5836-b164-de8b7ce0ccda"} 1700000000
+# HELP changedetectionio_watch_last_checked_timestamp_seconds Unix timestamp of the last check of a watch (0 if never checked)
+# TYPE changedetectionio_watch_last_checked_timestamp_seconds gauge
+changedetectionio_watch_last_checked_timestamp_seconds{source="www.item-1.org", title="Item 1", uuid="8df67c7f-824d-5f6b-a1bc-2af92f4886ab"} 1700000100
+changedetectionio_watch_last_checked_timestamp_seconds{source="www.item-2.org", title="Item 2", uuid="6d5c17f9-5797-5836-b164-de8b7ce0ccda"} 1700000100
+# HELP changedetectionio_watch_history_snapshot_count Number of history snapshots stored for a watch
+# TYPE changedetectionio_watch_history_snapshot_count gauge
+changedetectionio_watch_history_snapshot_count{source="www.item-1.org", title="Item 1", uuid="8df67c7f-824d-5f6b-a1bc-2af92f4886ab"} 5
+changedetectionio_watch_history_snapshot_count{source="www.item-2.org", title="Item 2", uuid="6d5c17f9-5797-5836-b164-de8b7ce0ccda"} 5

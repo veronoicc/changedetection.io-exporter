@@ -18,6 +18,9 @@ var (
 		"changedetectionio_watch_fetch_time",
 		"changedetectionio_watch_notification_alert_count",
 		"changedetectionio_watch_last_check_status",
+		"changedetectionio_watch_last_changed_timestamp_seconds",
+		"changedetectionio_watch_last_checked_timestamp_seconds",
+		"changedetectionio_watch_history_snapshot_count",
 	}
 )
 
