@@ -3,7 +3,9 @@
 package cdio
 
 import (
+	"bytes"
 	"errors"
+	"log/slog"
 	"strings"
 	"testing"
 
@@ -22,6 +24,21 @@ func TestGetRequestApiKey(t *testing.T) {
 	request, err := api.getRequest("GET", "/watch", nil)
 	testutil.Ok(t, err)
 	testutil.Equals(t, apiKey, request.Header.Get("x-api-key"))
+}
+
+func TestGetRequest_DoesNotLogApiKey(t *testing.T) {
+	var buf bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	server := testutil.CreateTestApiServer(t, testutil.NewWatchDb(1))
+	defer server.Close()
+
+	_, err := NewApiClient(server.URL(), "super-secret-key").GetWatches()
+	testutil.Ok(t, err)
+	testutil.Assert(t, strings.Contains(buf.String(), "/api/v1/watch"), "expected request url in log, got %q", buf.String())
+	testutil.Assert(t, !strings.Contains(buf.String(), "super-secret-key"), "api key leaked into log: %q", buf.String())
 }
 
 func TestGetWatches(t *testing.T) {
