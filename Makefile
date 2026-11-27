@@ -1,7 +1,7 @@
 BINARY_NAME=changedetectionio_exporter
 GOCOVER=go tool cover
 GOTESTSUM=go run gotest.tools/gotestsum@latest
-GOLANGCILINT=go run github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+GOLANGCILINT=go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
 
 .DEFAULT_GOAL := all
 .PHONY: clean test watch cover run start

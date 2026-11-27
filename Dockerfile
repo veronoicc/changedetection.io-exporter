@@ -1,7 +1,7 @@
-ARG GO_VERSION=1.22.2
+ARG GO_VERSION=1.27.4
 
 # build exporter
-FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-alpine as build
+FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-alpine AS build
 RUN apk update && apk add --no-cache git
 
 # install dependencies
@@ -18,7 +18,7 @@ RUN --mount=target=. \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -ldflags="-w -s" -installsuffix 'static' -o /changedetectionio_exporter .
 
 # build runtime image
-FROM --platform=$TARGETPLATFORM gcr.io/distroless/static-debian12
+FROM --platform=$TARGETPLATFORM gcr.io/distroless/static-debian13
 USER nonroot:nonroot
 COPY --from=build --chown=nonroot:nonroot /changedetectionio_exporter /changedetectionio_exporter
 EXPOSE 9123
