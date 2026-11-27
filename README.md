@@ -9,7 +9,7 @@ This application exports the latest prices of watches configured inside a [chang
 - Monitor instance metrics like queue size, uptime or overdue watches.
 - Visualize watches with the same name (but different sources) to compare price developments.
 
-Right now, there are no plans for further development (maybe an example Grafana dashboard at some point in time). If you feel something is missing, feel free to open up an issue or (even better) a pull request!
+If you feel something is missing, feel free to open up an issue or (even better) a pull request!
 
 ## Installation
 The recommended way to run the exporter is as a part of your docker-compose stack or as a pod on your k8s cluster. Of course, you can also run it directly as a binary on your host, you have to manually compile this one yourself though.
@@ -131,28 +131,48 @@ scrape_configs:
     static_configs:
       - targets: ["changedetection-exporter:9123"]
 ```
-If you haven't got any watches registered on your changedetection.io instance, you will simply get the system metrics read in:
-|Metric name|Labels|Type|
-|---|---|---|
-|`changedetectionio_system_uptime`|`version`|Gauge|
-|`changedetectionio_system_watch_count`|`version`|Gauge|
-|`changedetectionio_system_overdue_watch_count`|`version`|Gauge|
-|`changedetectionio_system_queue_size`|`version`|Gauge|
+The exporter always exposes whether the changedetection.io API could be queried:
+|Metric name|Labels|Type|Description|
+|---|---|---|---|
+|`changedetectionio_up`|-|Gauge|Whether the last query of the changedetection.io API was successful (1) or not (0)|
 
-The label `version` contains the running version of changedetection.io (i.e. 0.45.6).
+If you haven't got any watches registered on your changedetection.io instance, you will additionally get the system metrics read in:
+|Metric name|Labels|Type|Description|
+|---|---|---|---|
+|`changedetectionio_system_uptime`|`version`|Gauge|Instance system uptime|
+|`changedetectionio_system_watch_count`|`version`|Gauge|Instance watch count|
+|`changedetectionio_system_overdue_watch_count`|`version`|Gauge|Instance overdue watch count|
+|`changedetectionio_system_queue_size`|`version`|Gauge|Instance queue size|
+|`changedetectionio_system_checking_now`|`version`|Gauge|Number of watches currently being checked|
+|`changedetectionio_system_fetch_workers`|`version`|Gauge|Number of configured fetch workers|
+|`changedetectionio_system_tag_count`|`version`|Gauge|Number of tags (groups)|
+|`changedetectionio_system_all_paused`|`version`|Gauge|Whether all watches are paused globally (1) or not (0)|
+|`changedetectionio_system_all_muted`|`version`|Gauge|Whether notifications are muted globally (1) or not (0)|
+|`changedetectionio_system_new_version_available`|`version`|Gauge|Whether a newer changedetection.io version is available (1) or not (0)|
+
+The label `version` contains the running version of changedetection.io (i.e. 0.45.6). The metrics `checking_now`, `fetch_workers`, `tag_count`, `all_paused`, `all_muted` and `new_version_available` are only exposed if the instance reports them (newer changedetection.io versions).
 
 If you have any watches registered, you will additionally get the following metrics for each of those:
-|Metric name|Labels|Type|
-|---|---|---|
-|`changedetectionio_watch_check_count`|`title`,`source`|Counter|
-|`changedetectionio_watch_fetch_time`|`title`,`source`|Gauge|
-|`changedetectionio_watch_notification_alert_count`|`title`,`source`|Counter|
-|`changedetectionio_watch_last_check_status`|`title`,`source`|Gauge|
-|`changedetectionio_watch_price`|`title`,`source`|Gauge|
+|Metric name|Labels|Type|Description|
+|---|---|---|---|
+|`changedetectionio_watch_check_count`|`uuid`,`title`,`source`|Counter|Number of checks for a watch|
+|`changedetectionio_watch_fetch_time`|`uuid`,`title`,`source`|Gauge|Time it took to fetch the watch|
+|`changedetectionio_watch_notification_alert_count`|`uuid`,`title`,`source`|Counter|Number of notification alerts for a watch|
+|`changedetectionio_watch_last_check_status`|`uuid`,`title`,`source`|Gauge|Status of the last check for a watch|
+|`changedetectionio_watch_last_changed_timestamp_seconds`|`uuid`,`title`,`source`|Gauge|Unix timestamp of the last detected change (0 if no change yet)|
+|`changedetectionio_watch_last_checked_timestamp_seconds`|`uuid`,`title`,`source`|Gauge|Unix timestamp of the last check (0 if never checked)|
+|`changedetectionio_watch_history_snapshot_count`|`uuid`,`title`,`source`|Gauge|Number of history snapshots stored for a watch|
+|`changedetectionio_watch_paused`|`uuid`,`title`,`source`|Gauge|Whether a watch is paused (1) or not (0)|
+|`changedetectionio_watch_notification_muted`|`uuid`,`title`,`source`|Gauge|Whether notifications of a watch are muted (1) or not (0)|
+|`changedetectionio_watch_last_error`|`uuid`,`title`,`source`|Gauge|Whether the last check of a watch failed (1) or not (0)|
+|`changedetectionio_watch_consecutive_filter_failures`|`uuid`,`title`,`source`|Gauge|Number of consecutive checks in which the watch's filter was not found|
+|`changedetectionio_watch_price`|`uuid`,`title`,`source`,`currency`|Gauge|Current price of the watch|
+|`changedetectionio_watch_last_price`|`uuid`,`title`,`source`,`currency`|Gauge|Price before the most recent price change (restock_diff watches only)|
+|`changedetectionio_watch_in_stock`|`uuid`,`title`,`source`|Gauge|Whether the product is in stock (1) or not (0) (restock_diff watches only)|
 
-**IMPORTANT**: the metric `changedetectionio_watch_price` will ONLY be exposed for watches that return price information in the shape of a JSON object (with the attribute `@type` set to `Offer`).
+**IMPORTANT**: the price metrics are ONLY exposed for watches that provide price information: either through the state of the `restock_diff` processor, or through the latest snapshot of a `text_json_diff` watch, which has to be a JSON object (with the attribute `@type` set to `Offer`). `changedetectionio_watch_last_check_status` is only exported if the API provides it (newer changedetection.io versions no longer do).
 
-The label `title` should be pretty self-explanatory, it simply contains the title from changedetection.io. In order to make sure all those metrics are unique, an additional label `source` is being exported. It contains the **host-part** of the monitored URL (i.e. www.foobar.org, so including the subdomain).
+The label `uuid` is the unique id of the watch in changedetection.io. The label `title` contains the title of the watch, falling back to the page title and then the URL if no title is set. The label `source` contains the **host-part** of the monitored URL (i.e. www.foobar.org, so including the subdomain). The label `currency` is the currency of the price.
 
 ## Contributing
 There are two ways you can build and run the exporter locally: using the binary build or a docker image. For both options, there are `Makefile` targets:
