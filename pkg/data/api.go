@@ -100,7 +100,8 @@ type SystemInfo struct {
 // to the page title and then the link, like changedetection.io's own display label.
 func (w *WatchItem) GetMetrics(uuid string) ([]string, error) {
 	rawURL := w.Link
-	if rawURL == "" {
+	// upstream sets link to "DISABLED" when the URL fails its safety check
+	if rawURL == "" || rawURL == "DISABLED" {
 		rawURL = w.Url
 	}
 	u, err := url.ParseRequestURI(rawURL)

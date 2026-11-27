@@ -122,6 +122,17 @@ func TestWatchItem_GetMetrics_EmptyHost(t *testing.T) {
 	}
 }
 
+func TestWatchItem_GetMetrics_IgnoresDisabledLink(t *testing.T) {
+	w := WatchItem{Title: "T", Url: "https://raw.example.com/", Link: "DISABLED"}
+	m, err := w.GetMetrics("abc")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !slices.Equal(m, []string{"abc", "T", "raw.example.com"}) {
+		t.Errorf("unexpected labels %v", m)
+	}
+}
+
 func TestRestockState_FlexiblePrices(t *testing.T) {
 	f := func(v float64) *float64 { return &v }
 	tests := []struct {
