@@ -6,7 +6,11 @@ import (
 	"sync"
 
 	"github.com/schaermu/changedetection.io-exporter/pkg/cdio"
+	"github.com/schaermu/changedetection.io-exporter/pkg/data"
 )
+
+// fetchConcurrency caps the number of simultaneous per-watch API requests.
+const fetchConcurrency = 8
 
 var (
 	namespace = "changedetectionio"
@@ -32,4 +36,18 @@ func boolToFloat(b bool) float64 {
 		return 1
 	}
 	return 0
+}
+
+// forEachWatch calls fn for every watch with at most fetchConcurrency calls in flight and blocks until all return.
+func forEachWatch(watches map[string]*data.WatchItem, fn func(uuid string, watch *data.WatchItem)) {
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, fetchConcurrency)
+	for uuid, watch := range watches {
+		sem <- struct{}{}
+		wg.Go(func() {
+			defer func() { <-sem }()
+			fn(uuid, watch)
+		})
+	}
+	wg.Wait()
 }

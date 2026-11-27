@@ -54,6 +54,15 @@ func TestWatchCollector_DuplicateTitleAndHost(t *testing.T) {
 	}
 }
 
+func TestWatchCollector_ManyWatches(t *testing.T) {
+	server := testutil.CreateTestApiServer(t, testutil.NewWatchDb(50))
+	defer server.Close()
+
+	c := NewWatchCollector(cdio.NewTestApiClient(server.URL()))
+
+	testutil.ExpectMetricCount(t, c, 50, "changedetectionio_watch_check_count")
+}
+
 func TestWatchCollector_OmitsLastCheckStatusWhenMissing(t *testing.T) {
 	_, watchDb := testutil.NewCollectorTestDb()
 	for _, w := range watchDb {
