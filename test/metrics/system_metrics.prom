@@ -1,9 +1,27 @@
+# HELP changedetectionio_system_all_muted Whether notifications are muted globally (1) or not (0)
+# TYPE changedetectionio_system_all_muted gauge
+changedetectionio_system_all_muted{version="0.1.1"} 1
+# HELP changedetectionio_system_all_paused Whether all watches are paused globally (1) or not (0)
+# TYPE changedetectionio_system_all_paused gauge
+changedetectionio_system_all_paused{version="0.1.1"} 0
+# HELP changedetectionio_system_checking_now Number of watches currently being checked
+# TYPE changedetectionio_system_checking_now gauge
+changedetectionio_system_checking_now{version="0.1.1"} 2
+# HELP changedetectionio_system_fetch_workers Number of configured fetch workers
+# TYPE changedetectionio_system_fetch_workers gauge
+changedetectionio_system_fetch_workers{version="0.1.1"} 10
+# HELP changedetectionio_system_new_version_available Whether a newer changedetection.io version is available (1) or not (0)
+# TYPE changedetectionio_system_new_version_available gauge
+changedetectionio_system_new_version_available{version="0.1.1"} 1
 # HELP changedetectionio_system_overdue_watch_count Current changedetection.io instance overdue watch count
 # TYPE changedetectionio_system_overdue_watch_count gauge
 changedetectionio_system_overdue_watch_count{version="0.1.1"} 1
 # HELP changedetectionio_system_queue_size Current changedetection.io instance queue size
 # TYPE changedetectionio_system_queue_size gauge
 changedetectionio_system_queue_size{version="0.1.1"} 0
+# HELP changedetectionio_system_tag_count Number of tags (groups)
+# TYPE changedetectionio_system_tag_count gauge
+changedetectionio_system_tag_count{version="0.1.1"} 3
 # HELP changedetectionio_system_uptime Current changedetection.io instance system uptime
 # TYPE changedetectionio_system_uptime gauge
 changedetectionio_system_uptime{version="0.1.1"} 1111.1
