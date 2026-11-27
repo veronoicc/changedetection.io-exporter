@@ -110,6 +110,7 @@ The exporter is configured using the following environment variables:
 |---|---|---|
 |`CDIO_API_BASE_URL`|-|yes|
 |`CDIO_API_KEY`|-|yes|
+|`CDIO_API_TIMEOUT`|`10s`|no|
 |`PORT`|`9123`|no|
 |`LOG_LEVEL`|`info`|no|
 

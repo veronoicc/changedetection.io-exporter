@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"time"
 
 	_ "github.com/joho/godotenv/autoload"
 	"github.com/prometheus/client_golang/prometheus"
@@ -23,6 +24,7 @@ var (
 	logLevel = os.Getenv("LOG_LEVEL")
 	apiUrl   = os.Getenv("CDIO_API_BASE_URL")
 	apiKey   = os.Getenv("CDIO_API_KEY")
+	timeout  = os.Getenv("CDIO_API_TIMEOUT")
 )
 
 func init() {
@@ -42,6 +44,21 @@ func parseLogLevel(s string) slog.Level {
 	}
 }
 
+// parseTimeout returns the API request timeout; "" means 10s, "0" disables it.
+func parseTimeout(s string) (time.Duration, error) {
+	if s == "" {
+		return 10 * time.Second, nil
+	}
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		return 0, err
+	}
+	if d < 0 {
+		return 0, fmt.Errorf("timeout must not be negative: %s", s)
+	}
+	return d, nil
+}
+
 func main() {
 	if port == "" {
 		port = "9123"
@@ -51,7 +68,13 @@ func main() {
 		os.Exit(1)
 	}
 
+	apiTimeout, err := parseTimeout(timeout)
+	if err != nil {
+		slog.Error("invalid CDIO_API_TIMEOUT", "err", err)
+		os.Exit(1)
+	}
 	client := cdio.NewApiClient(apiUrl, apiKey)
+	client.Client.Timeout = apiTimeout
 	registry := prometheus.NewPedanticRegistry()
 
 	// register default collectors
