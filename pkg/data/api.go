@@ -3,6 +3,7 @@
 package data
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/url"
 )
@@ -19,16 +20,31 @@ func (sb *StringBoolean) UnmarshalJSON(data []byte) error {
 }
 
 type WatchItem struct {
-	LastChanged            int64         `json:"last_changed"`
-	LastChecked            int64         `json:"last_checked"`
-	LastError              StringBoolean `json:"last_error"`
-	Title                  string        `json:"title"`
-	Url                    string        `json:"url"`
-	CheckCount             int           `json:"check_count,omitempty"`
-	FetchTime              float64       `json:"fetch_time,omitempty"`
-	NotificationAlertCount int           `json:"notification_alert_count,omitempty"`
-	LastCheckStatus        int           `json:"last_check_status,omitempty"`
-	PriceData              *PriceData    `json:"price,omitempty"`
+	LastChanged               int64         `json:"last_changed"`
+	LastChecked               int64         `json:"last_checked"`
+	LastError                 StringBoolean `json:"last_error"`
+	Title                     string        `json:"title"`
+	Url                       string        `json:"url"`
+	CheckCount                int           `json:"check_count,omitempty"`
+	FetchTime                 float64       `json:"fetch_time,omitempty"`
+	NotificationAlertCount    int           `json:"notification_alert_count,omitempty"`
+	LastCheckStatus           int           `json:"last_check_status,omitempty"`
+	PriceData                 *PriceData    `json:"price,omitempty"`
+	PageTitle                 string        `json:"page_title,omitempty"`
+	Link                      string        `json:"link,omitempty"`
+	Processor                 string        `json:"processor,omitempty"`
+	Paused                    bool          `json:"paused"`
+	NotificationMuted         bool          `json:"notification_muted"`
+	ConsecutiveFilterFailures int           `json:"consecutive_filter_failures,omitempty"`
+	HistoryN                  *int          `json:"history_n,omitempty"`
+	RestockState              *RestockState `json:"processor_state_restock_diff,omitempty"`
+}
+
+type RestockState struct {
+	InStock   *bool    `json:"in_stock"`
+	Price     *float64 `json:"price"`
+	Currency  string   `json:"currency"`
+	LastPrice *float64 `json:"last_price"`
 }
 
 type PriceData struct {
@@ -43,6 +59,13 @@ type SystemInfo struct {
 	WatchCount     int      `json:"watch_count"`
 	OverdueWatches []string `json:"overdue_watches"`
 	QueueSize      int      `json:"queue_size"`
+	// nil means the field was absent (older instances), empty means `[]`.
+	CheckingNow         []json.RawMessage `json:"checking_now"`
+	FetchWorkers        *int              `json:"fetch_workers,omitempty"`
+	TagCount            *int              `json:"tag_count,omitempty"`
+	AllPaused           *bool             `json:"all_paused,omitempty"`
+	AllMuted            *bool             `json:"all_muted,omitempty"`
+	NewVersionAvailable *bool             `json:"new_version_available,omitempty"`
 }
 
 func (w *WatchItem) GetMetrics() ([]string, error) {
