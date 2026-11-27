@@ -85,6 +85,23 @@ changedetectionio_watch_price{currency="CHF",source="www.untitled.org",title="Un
 	}
 }
 
+func TestPriceCollector_RestockWatch(t *testing.T) {
+	watchDb := map[string]*data.WatchItem{}
+	id1, item1 := testutil.NewTestItem("Item 1", 100, "USD", 20, 15, 10)
+	watchDb[id1] = item1
+	id2, restock := testutil.NewRestockTestItem("Restock 1", 49.9, 59.9, "EUR", true)
+	watchDb[id2] = restock
+	server := testutil.CreateTestApiServer(t, watchDb)
+	defer server.Close()
+
+	c := NewPriceCollector(cdio.NewTestApiClient(server.URL()))
+
+	if n := promtestutil.CollectAndCount(c, expectedRestockMetrics...); n != 4 {
+		t.Fatalf("expected 4 series, got %d", n)
+	}
+	testutil.ExpectMetrics(t, c, "price_metrics_restock.prom", expectedRestockMetrics...)
+}
+
 func TestPriceCollector_RestockWatchWithoutState(t *testing.T) {
 	_, watchDb := testutil.NewCollectorTestDb()
 	id, item := testutil.NewRestockTestItem("Restock 1", 0, 0, "EUR", true)

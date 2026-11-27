@@ -1,0 +1,10 @@
+# HELP changedetectionio_watch_price Current price of an offer type watch
+# TYPE changedetectionio_watch_price gauge
+changedetectionio_watch_price{currency="USD", source="www.item-1.org", title="Item 1", uuid="8df67c7f-824d-5f6b-a1bc-2af92f4886ab"} 100
+changedetectionio_watch_price{currency="EUR", source="www.restock-1.org", title="Restock 1", uuid="435fb9f1-47f5-5c64-b6a7-c6836c3755f6"} 49.9
+# HELP changedetectionio_watch_last_price Price of a restock_diff watch before its most recent price change
+# TYPE changedetectionio_watch_last_price gauge
+changedetectionio_watch_last_price{currency="EUR", source="www.restock-1.org", title="Restock 1", uuid="435fb9f1-47f5-5c64-b6a7-c6836c3755f6"} 59.9
+# HELP changedetectionio_watch_in_stock Whether the product of a restock_diff watch is in stock (1) or not (0)
+# TYPE changedetectionio_watch_in_stock gauge
+changedetectionio_watch_in_stock{source="www.restock-1.org", title="Restock 1", uuid="435fb9f1-47f5-5c64-b6a7-c6836c3755f6"} 1

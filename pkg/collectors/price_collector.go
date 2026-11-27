@@ -11,7 +11,9 @@ import (
 type priceCollector struct {
 	baseCollector
 
-	price *prometheus.Desc
+	price     *prometheus.Desc
+	lastPrice *prometheus.Desc
+	inStock   *prometheus.Desc
 }
 
 func NewPriceCollector(client *cdio.ApiClient) *priceCollector {
@@ -22,11 +24,23 @@ func NewPriceCollector(client *cdio.ApiClient) *priceCollector {
 			"Current price of an offer type watch",
 			priceLabels, nil,
 		),
+		lastPrice: prometheus.NewDesc(
+			prometheus.BuildFQName(namespace, "watch", "last_price"),
+			"Price of a restock_diff watch before its most recent price change",
+			priceLabels, nil,
+		),
+		inStock: prometheus.NewDesc(
+			prometheus.BuildFQName(namespace, "watch", "in_stock"),
+			"Whether the product of a restock_diff watch is in stock (1) or not (0)",
+			labels, nil,
+		),
 	}
 }
 
 func (c *priceCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.price
+	ch <- c.lastPrice
+	ch <- c.inStock
 }
 
 func (c *priceCollector) Collect(ch chan<- prometheus.Metric) {
@@ -51,6 +65,12 @@ func (c *priceCollector) Collect(ch chan<- prometheus.Metric) {
 		if rs := watch.RestockState; rs != nil {
 			if rs.Price != nil {
 				ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, *rs.Price, metricLabels[0], metricLabels[1], metricLabels[2], rs.Currency)
+			}
+			if rs.LastPrice != nil {
+				ch <- prometheus.MustNewConstMetric(c.lastPrice, prometheus.GaugeValue, *rs.LastPrice, metricLabels[0], metricLabels[1], metricLabels[2], rs.Currency)
+			}
+			if rs.InStock != nil {
+				ch <- prometheus.MustNewConstMetric(c.inStock, prometheus.GaugeValue, boolToFloat(*rs.InStock), metricLabels...)
 			}
 			continue
 		}
