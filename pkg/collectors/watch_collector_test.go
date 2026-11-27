@@ -29,7 +29,7 @@ func TestWatchCollector(t *testing.T) {
 	client := cdio.NewTestApiClient(server.URL())
 	c := NewWatchCollector(client)
 
-	//testutil.ExpectMetricCount(t, c, 2, expectedWatchMetrics...)
+	testutil.ExpectMetricCount(t, c, 2, expectedWatchMetrics...)
 	testutil.ExpectMetrics(t, c, "watch_metrics.prom", expectedWatchMetrics...)
 }
 
