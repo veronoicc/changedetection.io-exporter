@@ -4,6 +4,8 @@ on:
   push:
     tags: '*'
 
+enable-openid-connect: true
+
 env:
   REGISTRY: git.sapphic.world
   IMAGE_NAME: git.sapphic.world/veronoicc/changedetection.io-exporter
@@ -16,13 +18,24 @@ jobs:
       - name: Checkout repository
         uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # REGISTRY_TOKEN must be a Forgejo PAT with write:package (the automatic token cannot push packages)
+      - name: Fetch registry JWT
+        id: jwt
+        env:
+          # Audience of the Forgejo Authorized Integration (not secret)
+          AUD: u:1:3e7701fd-a48f-445b-af21-a6a534da19b1
+        run: |
+          jwt=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUD" | sed -n 's/.*"value":"\([^"]*\)".*/\1/p')
+          test -n "$jwt"
+          echo "::add-mask::$jwt"
+          echo "jwt=$jwt" >> "$FORGEJO_OUTPUT"
+
       - name: Log in to the Container registry
         uses: https://data.forgejo.org/docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.repository_owner }}
-          password: ${{ secrets.REGISTRY_TOKEN }}
+          password: ${{ steps.jwt.outputs.jwt }}
 
       - name: Extract metadata (tags, labels) for Docker
         id: meta
