@@ -11,9 +11,10 @@ import (
 type StringBoolean bool
 
 func (sb *StringBoolean) UnmarshalJSON(data []byte) error {
-	if string(data) == "false" {
+	switch string(data) {
+	case "false", "null", `""`:
 		*sb = false
-	} else {
+	default:
 		*sb = true
 	}
 	return nil

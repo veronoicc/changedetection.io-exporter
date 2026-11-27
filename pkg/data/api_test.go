@@ -35,6 +35,18 @@ func TestStringBoolean_UnmarshalsAnyStringToTrue(t *testing.T) {
 	}
 }
 
+func TestStringBoolean_NullAndEmptyAreFalse(t *testing.T) {
+	for _, in := range []string{"null", `""`} {
+		sb := StringBoolean(true)
+		if err := sb.UnmarshalJSON([]byte(in)); err != nil {
+			t.Errorf("Expected no error for %s, got %v", in, err)
+		}
+		if sb {
+			t.Errorf("Expected false for %s, got true", in)
+		}
+	}
+}
+
 func TestWatchItem_GetMetrics(t *testing.T) {
 	w := WatchItem{
 		Title: "Test",
