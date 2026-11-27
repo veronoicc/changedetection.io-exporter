@@ -5,6 +5,7 @@ package collectors
 import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/schaermu/changedetection.io-exporter/pkg/cdio"
+	"github.com/schaermu/changedetection.io-exporter/pkg/data"
 	"log/slog"
 )
 
@@ -54,12 +55,12 @@ func (c *priceCollector) Collect(ch chan<- prometheus.Metric) {
 		return
 	}
 
-	for uuid, watch := range watches {
+	forEachWatch(watches, func(uuid string, watch *data.WatchItem) {
 		metricLabels, err := watch.GetMetrics(uuid)
 		if err != nil {
 			// the watch collector already logs this at error level
 			slog.Debug("skipping watch", "uuid", uuid, "err", err)
-			continue
+			return
 		}
 
 		if rs := watch.RestockState; rs != nil {
@@ -72,19 +73,19 @@ func (c *priceCollector) Collect(ch chan<- prometheus.Metric) {
 			if rs.InStock != nil {
 				ch <- prometheus.MustNewConstMetric(c.inStock, prometheus.GaugeValue, boolToFloat(*rs.InStock), metricLabels...)
 			}
-			continue
+			return
 		}
 
 		// other processors never produce Offer snapshots; "" means an older API that does not report processor
 		if watch.Processor != "" && watch.Processor != "text_json_diff" {
-			continue
+			return
 		}
 
 		pData, err := c.ApiClient.GetLatestPriceSnapshot(uuid)
 		if err != nil {
 			slog.Debug("skipping watch without price snapshot", "uuid", uuid, "err", err)
-			continue
+			return
 		}
 		ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, *pData.Price, metricLabels[0], metricLabels[1], metricLabels[2], pData.Currency)
-	}
+	})
 }

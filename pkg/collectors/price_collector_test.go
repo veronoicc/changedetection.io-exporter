@@ -102,6 +102,15 @@ func TestPriceCollector_RestockWatch(t *testing.T) {
 	testutil.ExpectMetrics(t, c, "price_metrics_restock.prom", expectedRestockMetrics...)
 }
 
+func TestPriceCollector_ManyWatches(t *testing.T) {
+	server := testutil.CreateTestApiServer(t, testutil.NewWatchDb(50))
+	defer server.Close()
+
+	c := NewPriceCollector(cdio.NewTestApiClient(server.URL()))
+
+	testutil.ExpectMetricCount(t, c, 50, expectedPriceMetrics...)
+}
+
 func TestPriceCollector_RestockWatchWithoutState(t *testing.T) {
 	_, watchDb := testutil.NewCollectorTestDb()
 	id, item := testutil.NewRestockTestItem("Restock 1", 0, 0, "EUR", true)
