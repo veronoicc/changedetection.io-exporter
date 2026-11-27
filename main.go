@@ -15,7 +15,7 @@ import (
 
 	promcollectors "github.com/prometheus/client_golang/prometheus/collectors"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 var (
@@ -26,22 +26,19 @@ var (
 )
 
 func init() {
-	log.SetFormatter(&log.TextFormatter{
-		FullTimestamp:   true,
-		TimestampFormat: "2006-01-02 15:04:05.000000",
-	})
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: parseLogLevel(logLevel)})))
+}
 
-	switch logLevel {
+func parseLogLevel(s string) slog.Level {
+	switch s {
 	case "debug":
-		log.SetLevel(log.DebugLevel)
+		return slog.LevelDebug
 	case "warn":
-		log.SetLevel(log.WarnLevel)
-	case "error":
-		log.SetLevel(log.ErrorLevel)
-	case "fatal":
-		log.SetLevel(log.FatalLevel)
+		return slog.LevelWarn
+	case "error", "fatal":
+		return slog.LevelError
 	default:
-		log.SetLevel(log.InfoLevel)
+		return slog.LevelInfo
 	}
 }
 
@@ -50,7 +47,7 @@ func main() {
 		port = "9123"
 	}
 	if apiUrl == "" || apiKey == "" {
-		log.Fatal("CDIO_API_BASE_URL and CDIO_API_KEY environment variables must be set")
+		slog.Error("CDIO_API_BASE_URL and CDIO_API_KEY environment variables must be set")
 		os.Exit(1)
 	}
 
@@ -72,8 +69,11 @@ func main() {
 
 	// register prometheus handler
 	http.Handle("/metrics", promhttp.HandlerFor(registry, promhttp.HandlerOpts{
-		ErrorLog: log.StandardLogger(),
+		ErrorLog: slog.NewLogLogger(slog.Default().Handler(), slog.LevelError),
 	}))
-	log.Info(fmt.Sprintf("Beginning to serve on port %s", port))
-	log.Fatal(http.ListenAndServe(fmt.Sprintf(":%s", port), nil))
+	slog.Info("Beginning to serve", "port", port)
+	if err := http.ListenAndServe(fmt.Sprintf(":%s", port), nil); err != nil {
+		slog.Error("http server stopped", "err", err)
+		os.Exit(1)
+	}
 }

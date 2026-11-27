@@ -5,7 +5,7 @@ package collectors
 import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/schaermu/changedetection.io-exporter/pkg/cdio"
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 type priceCollector struct {
@@ -36,20 +36,20 @@ func (c *priceCollector) Collect(ch chan<- prometheus.Metric) {
 	// check for new watches before collecting metrics
 	watches, err := c.ApiClient.GetWatches()
 	if err != nil {
-		log.Errorf("error while fetching watches: %v", err)
+		slog.Error("error while fetching watches", "err", err)
 	}
 
 	for uuid, watch := range watches {
 		// get latest price snapshot
 		if pData, err := c.ApiClient.GetLatestPriceSnapshot(uuid); err == nil {
 			if metricLabels, err := watch.GetMetrics(); err != nil {
-				log.Error(err)
+				slog.Error("skipping watch", "uuid", uuid, "err", err)
 				continue
 			} else {
 				ch <- prometheus.MustNewConstMetric(c.price, prometheus.GaugeValue, pData.Price, metricLabels...)
 			}
 		} else {
-			log.Error(err)
+			slog.Error("error while fetching price snapshot", "uuid", uuid, "err", err)
 		}
 	}
 }

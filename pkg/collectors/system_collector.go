@@ -5,7 +5,7 @@ package collectors
 import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/schaermu/changedetection.io-exporter/pkg/cdio"
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 type systemCollector struct {
@@ -57,7 +57,7 @@ func (c *systemCollector) Collect(ch chan<- prometheus.Metric) {
 	// check for new watches before collecting metrics
 	system, err := c.ApiClient.GetSystemInfo()
 	if err != nil {
-		log.Errorf("error while fetching system info: %v", err)
+		slog.Error("error while fetching system info", "err", err)
 	} else {
 		ch <- prometheus.MustNewConstMetric(c.queueSize, prometheus.GaugeValue, float64(system.QueueSize), system.Version)
 		ch <- prometheus.MustNewConstMetric(c.watchCount, prometheus.GaugeValue, float64(system.WatchCount), system.Version)

@@ -9,7 +9,7 @@ import (
 	"net/http"
 
 	"github.com/schaermu/changedetection.io-exporter/pkg/data"
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 type ApiClient struct {
@@ -36,10 +36,10 @@ func (client *ApiClient) SetBaseUrl(baseUrl string) {
 
 func (client *ApiClient) getRequest(method string, url string, body io.Reader) (*http.Request, error) {
 	targetUrl := fmt.Sprintf("%s/%s", client.baseUrl, url)
-	log.Debugf("curl \"%s\" -H\"x-api-key:%s\"", targetUrl, client.key)
+	slog.Debug("api request", "method", method, "url", targetUrl)
 	req, err := http.NewRequest(method, targetUrl, body)
 	if err != nil {
-		log.Error(err)
+		slog.Error("error while building request", "err", err)
 		return nil, err
 	}
 	req.Header.Add("x-api-key", client.key)
@@ -123,12 +123,12 @@ func (client *ApiClient) GetLatestPriceSnapshot(id string) (*data.PriceData, err
 			var priceDataArray []data.PriceData
 			err = json.Unmarshal(bodyText, &priceDataArray)
 			if err != nil {
-				log.Error(err)
+				slog.Error("error while decoding price snapshot", "err", err)
 				return nil, err
 			}
 			return &priceDataArray[0], nil
 		}
-		log.Error(err)
+		slog.Error("error while decoding price snapshot", "err", err)
 		return nil, err
 	}
 	return &priceData, nil

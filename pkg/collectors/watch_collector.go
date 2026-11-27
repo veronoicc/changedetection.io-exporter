@@ -5,7 +5,7 @@ package collectors
 import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/schaermu/changedetection.io-exporter/pkg/cdio"
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 type watchCollector struct {
@@ -57,14 +57,14 @@ func (c *watchCollector) Collect(ch chan<- prometheus.Metric) {
 	// check for new watches before collecting metrics
 	watches, err := c.ApiClient.GetWatches()
 	if err != nil {
-		log.Errorf("error while fetching watches: %v", err)
+		slog.Error("error while fetching watches", "err", err)
 	}
 
 	for uuid := range watches {
 		// get latest watch data
 		if watchData, err := c.ApiClient.GetWatchData(uuid); err == nil {
 			if metricLabels, err := watchData.GetMetrics(); err != nil {
-				log.Error(err)
+				slog.Error("skipping watch", "uuid", uuid, "err", err)
 				continue
 			} else {
 				ch <- prometheus.MustNewConstMetric(c.checkCount, prometheus.CounterValue, float64(watchData.CheckCount), metricLabels...)
@@ -73,7 +73,7 @@ func (c *watchCollector) Collect(ch chan<- prometheus.Metric) {
 				ch <- prometheus.MustNewConstMetric(c.lastCheckStatus, prometheus.GaugeValue, float64(watchData.LastCheckStatus), metricLabels...)
 			}
 		} else {
-			log.Error(err)
+			slog.Error("error while fetching watch", "uuid", uuid, "err", err)
 		}
 	}
 }
